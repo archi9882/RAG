@@ -1,0 +1,7 @@
+langchain-nvidia-ai-endpoints>=1.5
+langchain-community>=0.3
+langchain-text-splitters>=0.3
+faiss-cpu
+networkx
+numpy
+python-dotenv

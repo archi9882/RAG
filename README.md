@@ -11,6 +11,16 @@
 | 圖譜檢索增強生成（GraphRAG） | `--mode graph`（LLM 抽取實體關係建圖，見 `graph_rag.py`） | ✅ |
 | 代理檢索增強生成（Agentic RAG） | `--mode agent`（自動選檢索方式、評估、改寫重試，見 `agent_rag.py`） | ✅ |
 
+## 同系列：CAG 與 KAG
+
+| 專案 | 說明 | 適合 |
+|---|---|---|
+| [RAG](#nvidia-nim-rag-入門專案)（本頁） | 先檢索相關段落再生成，五種檢索模式 | 大型、常變動的文件庫 |
+| [CAG](cag/README.md) | 不檢索，整個知識庫放進長上下文，重複使用 KV cache | 小而穩定的手冊、FAQ、規章 |
+| [KAG](kag/README.md) | 知識圖譜與原文互索引，把問題拆成邏輯步驟推理 | 多跳推理、數字計算、專業領域 |
+
+三個專案用同一套 NVIDIA NIM 與 `.env` 設定，各自在自己的資料夾執行。
+
 ## 快速開始（雲端 API，不需 GPU）
 
 1. 到 https://build.nvidia.com 登入，按 **Get API Key** 取得 `nvapi-` 開頭的金鑰。
