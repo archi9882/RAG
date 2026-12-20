@@ -21,6 +21,8 @@
 
 三個專案用同一套 NVIDIA NIM 與 `.env` 設定，各自在自己的資料夾執行。
 
+互動教學網頁在 [`site/`](site/index.html)：用瀏覽器直接開 `site/index.html`，或在 repo 設定開啟 GitHub Pages。
+
 ## 快速開始（雲端 API，不需 GPU）
 
 1. 到 https://build.nvidia.com 登入，按 **Get API Key** 取得 `nvapi-` 開頭的金鑰。

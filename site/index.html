@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG、CAG、KAG 教學站</title>
+<meta name="claude:search" content="用 NVIDIA NIM 微服務學三種讓 LLM 根據資料回答的方法：RAG 檢索增強生成、CAG 快取增強生成、KAG 知識增強生成。總覽頁用一張路線圖比較三者，並連到各自可操作的模擬器頁面。地圖風格配色。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;800&family=Noto+Sans+TC:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><div class="wrap"><b>NIM 生成增強教學站</b><a href="index.html" aria-current="page">總覽</a><a href="rag.html">RAG</a><a href="cag.html">CAG</a><a href="kag.html">KAG</a></div></nav>
+
+<header class="band sea"><div class="wrap hero">
+  <div>
+    <span class="tag">用 NVIDIA NIM 微服務</span>
+    <h1>讓 LLM 照你的資料回答，有三條路</h1>
+    <p class="lede">模型不知道你的文件，硬問就會編。RAG 臨時去找，CAG 事先整本背好，KAG 把知識整理成圖譜再一步步推理。</p>
+    <p>每一頁都有可以操作的模擬器，對應 <a href="https://github.com/archi9882/RAG">archi9882/RAG</a> 裡能直接執行的程式。</p>
+  </div>
+  <div class="sim">
+    <svg viewBox="0 0 640 330" role="img" aria-label="三種方法的路線圖：從問題到答案">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>
+      <g font-size="15" fill="var(--ink)" font-weight="800">
+        <circle cx="50" cy="165" r="34" fill="var(--ink)"/><text x="50" y="170" text-anchor="middle" fill="var(--land)">問題</text>
+        <circle cx="590" cy="165" r="34" fill="var(--mag)"/><text x="590" y="170" text-anchor="middle" fill="#fff">答案</text>
+      </g>
+      <g fill="none" stroke-width="5" stroke-linecap="round">
+        <path d="M84 150 C170 60 230 55 300 60" stroke="var(--brown)"/>
+        <path d="M84 165 L300 165" stroke="#1b7f4c"/>
+        <path d="M84 180 C170 270 230 275 300 270" stroke="var(--mag)"/>
+        <path d="M440 60 C500 60 520 110 556 150" stroke="var(--brown)" marker-end="url(#ar)"/>
+        <path d="M440 165 L554 165" stroke="#1b7f4c" marker-end="url(#ar)"/>
+        <path d="M440 270 C500 270 520 220 556 180" stroke="var(--mag)" marker-end="url(#ar)"/>
+      </g>
+      <g font-size="16" fill="var(--ink)">
+        <rect x="300" y="32" width="140" height="56" rx="10" fill="var(--panel)" stroke="var(--brown)" stroke-width="2"/>
+        <text x="370" y="56" text-anchor="middle" font-weight="800">RAG</text><text x="370" y="76" text-anchor="middle">檢索前 4 段</text>
+        <rect x="300" y="137" width="140" height="56" rx="10" fill="var(--panel)" stroke="#1b7f4c" stroke-width="2"/>
+        <text x="370" y="161" text-anchor="middle" font-weight="800">CAG</text><text x="370" y="181" text-anchor="middle">整本已在 KV cache</text>
+        <rect x="300" y="242" width="140" height="56" rx="10" fill="var(--panel)" stroke="var(--mag)" stroke-width="2"/>
+        <text x="370" y="266" text-anchor="middle" font-weight="800">KAG</text><text x="370" y="286" text-anchor="middle">圖譜上逐步推理</text>
+      </g>
+    </svg>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>挑一個開始</h2>
+  <div class="cards">
+    <a class="card" href="rag.html"><b>RAG 檢索增強生成</b><span>切換向量、混合、HyDE 與重排序，看哪些段落被選中、答案少了什麼。</span><span class="note">適合大型、常變動的文件庫</span></a>
+    <a class="card" href="cag.html"><b>CAG 快取增強生成</b><span>連續提問，看知識前綴的 KV cache 命中後延遲掉多少，以及答案快取何時直接回答。</span><span class="note">適合小而穩定的手冊、FAQ、規章</span></a>
+    <a class="card" href="kag.html"><b>KAG 知識增強生成</b><span>把多跳問題拆成查詢、計算、判斷，每一步在知識圖譜上亮起來。</span><span class="note">適合多跳推理、數字計算、專業領域</span></a>
+  </div>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+  <h2>怎麼選：先看知識庫有多大，再看問題有多複雜</h2>
+  <div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse">
+    <thead><tr><th align="left">情況</th><th align="left">選</th><th align="left">原因</th></tr></thead>
+    <tbody>
+      <tr><td>文件幾萬 tokens 以內，很少改</td><td><a href="cag.html">CAG</a></td><td>不檢索就不會漏抓，快取命中後最快</td></tr>
+      <tr><td>文件很多或天天更新</td><td><a href="rag.html">RAG</a></td><td>只送相關段落，規模幾乎不限</td></tr>
+      <tr><td>問題要串好幾個事實或算數字</td><td><a href="kag.html">KAG</a></td><td>拆步驟查精確事實，計算交給程式</td></tr>
+      <tr><td>不確定</td><td><a href="rag.html">RAG</a></td><td>先用混合檢索加重排序，遇到推理題再加 KAG</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>三個專案共用同一套 NIM</h2>
+    <p>LLM 用 llama-3.3-70b-instruct，嵌入用 llama-3.2-nv-embedqa-1b-v2，重排序用 llama-3.2-nv-rerankqa-1b-v2。預設走 build.nvidia.com 的雲端 API，不需要 GPU；要改本機 Docker NIM，只要在 <code>.env</code> 填網址。</p>
+  </div>
+  <div>
+    <h2>開始之前</h2>
+    <pre data-copy><code>git clone https://github.com/archi9882/RAG
+cd RAG
+cp .env.example .env    # 填入 nvapi- 開頭的金鑰</code></pre>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>程式碼與架構圖：<a href="https://github.com/archi9882/RAG">github.com/archi9882/RAG</a></p></div></footer>
+<script src="common.js"></script>
+</body>
+</html>

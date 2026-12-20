@@ -1,0 +1,123 @@
+:root{color-scheme:light dark;
+  --sea:light-dark(#bfe3ee,#123441);--land:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#15303c);
+  --ink:light-dark(#13242e,#e4eef1);--soft:light-dark(#4a5d68,#a9bec6);--brown:light-dark(#a8551b,#e49a5f);
+  --mag:light-dark(#d6127e,#ff5fae);--line:light-dark(#13242e26,#e4eef12e);--hi:light-dark(#fde6f1,#4a1630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--land);color:var(--ink);font:16px/1.6 Overpass,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:19px}
+p{max-width:68ch;margin:0 0 1em}
+a{color:var(--mag)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.sea{background:var(--sea)}
+.scroll{overflow-x:auto}
+
+/* 導覽 */
+nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--land)}
+nav .wrap{display:flex;gap:4px;align-items:center;padding:0 max(5vw,16px);overflow-x:auto}
+nav b{margin-right:auto;padding:12px 0;white-space:nowrap}
+@media(max-width:600px){nav b{display:none}nav .wrap{justify-content:space-between}}
+nav a{color:inherit;text-decoration:none;padding:12px 14px;min-height:44px;display:flex;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}
+nav a[aria-current=page]{border-color:var(--mag);font-weight:800}
+nav a:focus-visible{outline:2px solid var(--mag);outline-offset:-2px}
+
+/* 首屏：左邊標題，右邊模擬器 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,3vw,40px);align-items:start}
+.hero .lede{font-size:18px}
+.tag{display:inline-block;color:var(--brown);font-weight:800;margin-bottom:6px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* 模擬器面板 */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px);box-shadow:0 10px 30px -18px #13242e66}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl{margin-bottom:12px}
+label.l{font-weight:800;font-size:14px;display:block;margin-bottom:4px}
+button,select,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--land);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:8px 16px;cursor:pointer}
+input[type=text]{border-radius:10px;width:100%;cursor:text}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+button.on,button[aria-pressed=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
+button.go{background:var(--mag);color:#fff;border-color:var(--mag);font-weight:800}
+button:disabled{opacity:.45;cursor:default}
+.chips button{border-radius:10px;text-align:left;font-size:15px}
+
+/* 流程條 */
+.pipe{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px;padding:0;list-style:none}
+.pipe li{flex:1 1 90px;padding:8px 10px;border-radius:8px;background:var(--land);border:1px solid var(--line);font-size:14px;color:var(--soft);transition:background .25s}
+.pipe li.done{color:var(--ink)}
+.pipe li.now{background:var(--mag);color:#fff;border-color:var(--mag);font-weight:800}
+
+/* 分數條 */
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;border:1px solid transparent;font-size:14px}
+.bar .t{position:relative;padding:2px 0}
+.bar .t i{position:absolute;left:0;bottom:-3px;height:4px;border-radius:2px;background:var(--brown);transition:width .4s}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.bar.pick{border-color:var(--mag);background:var(--hi)}
+.bar.pick .t i{background:var(--mag)}
+
+.out{background:var(--land);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;white-space:pre-wrap;font-size:15px}
+.out.ans{border-left:4px solid var(--mag)}
+.note{font-size:13px;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(16px,2.4vw,32px)}
+
+/* 步驟 */
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--land);font-weight:800}
+ol.steps b{display:block}
+
+/* 比較條 */
+.cmp{display:grid;gap:14px}
+.cmp h3{margin-bottom:6px}
+.cmp .r{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin-bottom:4px}
+.cmp .r span{height:14px;border-radius:7px;background:var(--line);display:block;position:relative;overflow:hidden}
+.cmp .r span i{position:absolute;inset:0 auto 0 0;background:var(--brown);border-radius:7px}
+.cmp .r.me span i{background:var(--mag)}
+.cmp .r.me{font-weight:800}
+
+/* 測驗 */
+.quiz{display:grid;gap:16px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q .row button{border-radius:10px}
+.q button.ok{background:#1b7f4c;color:#fff;border-color:#1b7f4c}
+.q button.no{background:var(--mag);color:#fff;border-color:var(--mag)}
+.q .why{margin:10px 0 0;color:var(--soft)}
+
+.copy{float:right;min-height:36px;padding:4px 12px;font-size:14px}
+footer{background:var(--ink);color:var(--land)}
+footer a{color:inherit}
+
+/* 首頁卡片 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.card:hover,.card:focus-visible{border-color:var(--mag);outline:none}
+.card svg{width:100%;height:auto}
+.card b{font-size:22px}
+
+/* 圖譜 */
+.graph{width:100%;min-width:520px;height:auto;display:block}
+.graph text{font-size:15px;fill:var(--ink)}
+.graph .nd circle{fill:var(--land);stroke:var(--ink);stroke-width:1.5;transition:fill .3s}
+.graph .nd.on circle{fill:var(--mag);stroke:var(--mag)}
+.graph .nd.on text{font-weight:800}
+.graph .eg line{stroke:var(--soft);stroke-width:1.3}
+.graph .eg text{font-size:12px;fill:var(--soft)}
+.graph .eg.on line{stroke:var(--mag);stroke-width:3}
+.graph .eg.on text{fill:var(--mag);font-weight:800}
+
+/* CAG 上下文 */
+.ctx{display:flex;height:46px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--land)}
+.ctx div{display:grid;place-items:center;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;transition:width .4s,background .4s}
+.ctx .k{background:var(--brown)}.ctx .k.hot{background:#1b7f4c}.ctx .q{background:var(--mag)}
+.lat{display:grid;gap:5px;margin-top:8px}
+.lat .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:14px}
+.lat .r span{height:12px;border-radius:6px;background:var(--brown);display:block;transition:width .4s}
+.lat .r.hit span{background:#1b7f4c}.lat .r.ac span{background:var(--mag)}
+.lat .r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

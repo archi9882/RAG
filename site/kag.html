@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAG 互動教學</title>
+<meta name="claude:search" content="KAG 知識增強生成的互動教學頁。挑一個多跳問題，看它被拆成查詢、計算、判斷的邏輯步驟，每一步在知識圖譜上亮起對應的實體與關係，計算交給程式。另有知識抽取、實體對齊與互索引的示範。地圖風格配色，附比較、程式指令與小測驗。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;800&family=Noto+Sans+TC:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><div class="wrap"><b>NIM 生成增強教學站</b><a href="index.html">總覽</a><a href="rag.html">RAG</a><a href="cag.html">CAG</a><a href="kag.html" aria-current="page">KAG</a></div></nav>
+
+<header class="band sea"><div class="wrap hero">
+  <div>
+    <span class="tag">知識增強生成</span>
+    <h1>KAG：拆成步驟，一步一步查</h1>
+    <p class="lede">要串好幾個事實、還要算數字的問題，RAG 常常答錯。KAG 先把文件建成知識圖譜，提問時把問題拆成邏輯步驟，每一步到圖上查精確事實，計算交給程式。</p>
+    <p>右邊的圖譜來自一家虛構公司的資料。挑一個問題，按「下一步」看推理怎麼走。</p>
+    <p class="note">圖譜、步驟與計算都在瀏覽器裡實際執行；拆解步驟是預先寫好的，真正執行時由 LLM NIM 產生。</p>
+  </div>
+
+  <div class="sim">
+    <div class="ctrl"><label class="l">挑一個問題</label><div class="row chips" id="presets"></div></div>
+    <div class="scroll"><svg class="graph" id="graph" viewBox="0 0 660 400" role="img" aria-label="虛構公司的知識圖譜"></svg></div>
+    <ol class="pipe" id="pipe"></ol>
+    <div class="row"><button type="button" id="prev">上一步</button><button type="button" class="go" id="next">下一步</button><button type="button" id="all">全部執行</button></div>
+    <div class="out" id="step">選一個問題開始。</div>
+    <div class="out ans" id="ans" hidden></div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>建構：從文字到可查的知識</h2>
+    <p>圖譜不是隨便抽的。<code>kag_builder.py</code> 做三件事，按按鈕看它們怎麼改變資料：</p>
+    <div class="row" id="bsteps">
+      <button type="button" data-s="0" class="on">1 依綱要抽取</button>
+      <button type="button" data-s="1">2 知識對齊</button>
+      <button type="button" data-s="2">3 互索引</button>
+    </div>
+    <div class="out" id="bout"></div>
+  </div>
+  <div>
+    <h2>求解：三種運算子</h2>
+    <ol class="steps">
+      <li><div><b>retrieve 查詢</b>連結到圖上的實體，取出屬性與關係，再沿互索引帶出原文段落當證據。圖上找不到就退回向量檢索。</div></li>
+      <li><div><b>math 計算</b>從前面步驟的答案取出數字，用 Python 只允許四則運算的安全計算器算，不讓 LLM 心算。</div></li>
+      <li><div><b>deduce 判斷</b>根據前面的結果做比較或是非判斷。</div></li>
+      <li><div><b>生成</b>每一步的答案與證據一起交給 LLM NIM，寫出先講結論、再講推理、附引用的回答。</div></li>
+    </ol>
+    <p>後面的步驟用 <code>{1}</code>、<code>{2}</code> 引用前面的答案，所以「執行長是誰」查到林志明之後，下一步就變成「林志明哪一年出生」。</p>
+  </div>
+</div></section>
+
+<section class="band sea"><div class="wrap cols">
+  <div class="cmp">
+    <h2>和 RAG、CAG 比起來</h2>
+    <div><h3>多跳推理與計算</h3>
+      <div class="r">RAG<span><i style="width:35%"></i></span></div>
+      <div class="r">CAG<span><i style="width:55%"></i></span></div>
+      <div class="r me">KAG<span><i style="width:90%"></i></span></div></div>
+    <div><h3>推理過程看得見</h3>
+      <div class="r">RAG<span><i style="width:30%"></i></span></div>
+      <div class="r">CAG<span><i style="width:20%"></i></span></div>
+      <div class="r me">KAG<span><i style="width:90%"></i></span></div></div>
+    <div><h3>建置與提問成本（越長越省）</h3>
+      <div class="r">RAG<span><i style="width:75%"></i></span></div>
+      <div class="r">CAG<span><i style="width:60%"></i></span></div>
+      <div class="r me">KAG<span><i style="width:25%"></i></span></div></div>
+    <p class="note">相對比較，依各方法的設計取捨估計，不是實測數據。</p>
+  </div>
+  <div>
+    <h2>和 GraphRAG 差在哪</h2>
+    <ol class="steps">
+      <li><div><b>有綱要</b>只抽公司、人物、產品等指定類型和屬性，圖譜不會長得亂七八糟。</div></li>
+      <li><div><b>有對齊</b>「星河科技」和「星河科技公司」合併成同一個實體，事實才不會散在兩處。</div></li>
+      <li><div><b>互索引</b>從實體能跳回原文，抽取時漏掉的細節還找得到。</div></li>
+      <li><div><b>有規劃</b><a href="rag.html">RAG</a> 的 graph 模式只是找鄰居；KAG 先規劃步驟，每步目標明確。</div></li>
+    </ol>
+    <p>代價是建構時每段文字都要叫一次 LLM，提問時每一步也要叫一次，比 RAG 慢也比較花額度。換到自己的領域時，要先改 <code>SCHEMA</code>。</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>在自己電腦上跑</h2>
+  <p>程式在 <a href="https://github.com/archi9882/RAG/tree/main/kag">archi9882/RAG 的 kag/ 資料夾</a>，和 RAG 用同一把 API key。</p>
+  <pre data-copy><code>cd kag
+pip install -r requirements.txt
+cp .env.example .env          # 填入 NVIDIA_API_KEY
+python kag.py build data/
+python kag.py inspect 星河科技
+python kag.py ask "星河科技成立時，執行長幾歲？" --plan-only
+python kag.py ask "星河科技成立時，執行長幾歲？"
+python kag.py ask "銀河推論平台比繁星 AI 閘道器晚幾年發布？" --rerank</code></pre>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+  <h2>小測驗</h2>
+  <div class="quiz" data-quiz='[
+    {"q":"KAG 為什麼把計算交給 Python，而不是讓 LLM 算？","a":["Python 比較便宜","LLM 心算容易出錯，程式計算結果可靠","LLM 不能讀數字"],"c":1,"why":"語言模型是在預測文字，不是在算數；交給程式算，結果可驗證。"},
+    {"q":"沒有做知識對齊，會發生什麼事？","a":["同一家公司分成兩個節點，事實散開，查詢可能只拿到一半","圖譜會變小","速度變慢"],"c":0,"why":"「星河科技」的成立年份和「星河科技公司」的員工數會掛在不同節點上。"},
+    {"q":"第 2 步寫成「{1} 哪一年出生？」，{1} 代表什麼？","a":["第一個實體類型","第 1 步查到的答案","問題的第一個字"],"c":1,"why":"邏輯形式的步驟可以引用前面步驟的答案，這就是多跳推理的串接方式。"}
+  ]'></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>同系列：<a href="rag.html">RAG 檢索增強生成</a>、<a href="cag.html">CAG 快取增強生成</a>。參考：<a href="https://arxiv.org/abs/2409.13731">KAG 論文</a>、<a href="https://github.com/OpenSPG/KAG">OpenSPG/KAG</a></p></div></footer>
+
+<script src="common.js"></script>
+<script src="kag.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG 互動教學</title>
+<meta name="claude:search" content="RAG 檢索增強生成的互動教學頁。輸入或挑選問題，切換向量、混合、HyDE 檢索與重排序，看每段資料的分數、被選中的段落、組好的提示詞與答案。地圖風格配色，附流程、比較、程式指令與小測驗。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;800&family=Noto+Sans+TC:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><div class="wrap"><b>NIM 生成增強教學站</b><a href="index.html">總覽</a><a href="rag.html" aria-current="page">RAG</a><a href="cag.html">CAG</a><a href="kag.html">KAG</a></div></nav>
+
+<header class="band sea"><div class="wrap hero">
+  <div>
+    <span class="tag">檢索增強生成</span>
+    <h1>RAG：先找資料，再回答</h1>
+    <p class="lede">LLM 不知道你的文件。RAG 每次提問都先從知識庫找出最相關的幾段，放進提示詞，要求模型只根據這些段落回答並標註出處。</p>
+    <p>右邊是一個縮小版的知識庫，共 10 段。換問題、換檢索方式，看哪幾段會被選中。</p>
+    <p class="note">分數是在瀏覽器裡算的教學近似值：語意相似度用字的二元組代替真正的嵌入向量，BM25 則是實際公式。</p>
+  </div>
+
+  <div class="sim" id="sim">
+    <div class="ctrl"><label class="l">挑一個問題</label><div class="row chips" id="presets"></div></div>
+    <div class="ctrl"><label class="l" for="q">或自己輸入</label><input type="text" id="q" value="什麼是混合檢索？"></div>
+    <div class="ctrl row" role="group" aria-label="檢索方式" id="modes">
+      <button type="button" data-m="vector" class="on">向量</button>
+      <button type="button" data-m="hybrid">混合 BM25 + 向量</button>
+      <button type="button" data-m="hyde">HyDE</button>
+      <button type="button" id="rr" aria-pressed="false">重排序</button>
+      <button type="button" class="go" id="run">執行</button>
+    </div>
+    <ol class="pipe" id="pipe"><li>問題</li><li id="p2">向量化</li><li>檢索</li><li>重排序</li><li>組提示詞</li><li>生成</li></ol>
+    <div id="hyde" class="out" hidden></div>
+    <div class="bars" id="bars"></div>
+    <details class="out" id="prompt"><summary>送給 LLM NIM 的提示詞</summary><div id="ptext"></div></details>
+    <div class="out ans" id="ans">按「執行」看檢索結果。</div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>一次提問經過六步</h2>
+    <ol class="steps">
+      <li><div><b>建立索引（事先做一次）</b>文件切成 500 字的段落，用嵌入 NIM 轉成向量，存進 FAISS。</div></li>
+      <li><div><b>把問題變成查詢</b>向量模式直接嵌入問題；HyDE 先讓 LLM 寫一段假想答案，用答案去找。</div></li>
+      <li><div><b>檢索</b>向量找語意相近的段落；混合模式再加 BM25 關鍵字比對，用 RRF 合併兩份排名。</div></li>
+      <li><div><b>重排序</b>先多抓 12 段，再用 NeMo Retriever 重排序模型逐段打分，留下前 4 段。</div></li>
+      <li><div><b>組提示詞</b>段落加上 [1] [2] 編號，系統提示要求只根據資料回答、標註引用，資料不足就說沒有。</div></li>
+      <li><div><b>生成</b>LLM NIM 串流產生答案，最後列出參考資料。</div></li>
+    </ol>
+  </div>
+  <div>
+    <h2>五種檢索模式怎麼選</h2>
+    <ol class="steps">
+      <li><div><b>vector 向量</b>一般語意問題，預設選項。</div></li>
+      <li><div><b>hybrid 混合</b>問題有專有名詞、型號、縮寫，需要字詞精確比對。</div></li>
+      <li><div><b>hyde 假想文件</b>問題很短或很抽象，直接嵌入抓不準。</div></li>
+      <li><div><b>graph 圖譜</b>問多個實體之間的關係。要先跑 build-graph，作法和 <a href="kag.html">KAG</a> 的圖譜相近但沒有綱要與對齊。</div></li>
+      <li><div><b>agent 代理</b>讓 LLM 自己挑模式，資料不夠就改寫問題重查，最多 3 輪。</div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band sea"><div class="wrap cols">
+  <div class="cmp">
+    <h2>和 CAG、KAG 比起來</h2>
+    <div><h3>能處理的知識庫規模</h3>
+      <div class="r me">RAG<span><i style="width:95%"></i></span></div>
+      <div class="r">CAG<span><i style="width:25%"></i></span></div>
+      <div class="r">KAG<span><i style="width:70%"></i></span></div></div>
+    <div><h3>每次提問的速度</h3>
+      <div class="r me">RAG<span><i style="width:65%"></i></span></div>
+      <div class="r">CAG<span><i style="width:90%"></i></span></div>
+      <div class="r">KAG<span><i style="width:30%"></i></span></div></div>
+    <div><h3>多跳推理與計算</h3>
+      <div class="r me">RAG<span><i style="width:35%"></i></span></div>
+      <div class="r">CAG<span><i style="width:55%"></i></span></div>
+      <div class="r">KAG<span><i style="width:90%"></i></span></div></div>
+    <p class="note">相對比較，依各方法的設計取捨估計，不是實測數據。</p>
+  </div>
+  <div>
+    <h2>弱點：檢索沒抓到就答不出來</h2>
+    <p>RAG 的答案品質被檢索卡住。答案散在三段裡、問題用詞和文件不同、需要先查 A 再用 A 去查 B，都可能讓正確段落掉出前 4 名。</p>
+    <p>在上面的模擬器試試「NIM 跟 RAG 有什麼關係？」：用向量模式時，同時提到兩者的段落不一定排在前面，加上重排序才比較穩。</p>
+    <p>知識庫小到能整個塞進上下文時，可以改用 <a href="cag.html">CAG</a> 跳過檢索；需要串連多個事實或計算時，看 <a href="kag.html">KAG</a>。</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>在自己電腦上跑</h2>
+  <p>程式在 <a href="https://github.com/archi9882/RAG">archi9882/RAG</a> 根目錄。需要 build.nvidia.com 的免費 API key，不需要 GPU。</p>
+  <pre data-copy><code>pip install -r requirements.txt
+cp .env.example .env          # 填入 NVIDIA_API_KEY
+python rag.py ingest data/
+python rag.py ask "什麼是混合檢索？" --mode hybrid --rerank
+python rag.py ask "HyDE 有什麼好處？" --mode hyde --rerank
+python rag.py build-graph
+python rag.py ask "NIM 和 NeMo Retriever 有什麼關係？" --mode graph
+python rag.py ask "RAG 怎麼降低幻覺？" --mode agent --rerank</code></pre>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+  <h2>小測驗</h2>
+  <div class="quiz" data-quiz='[
+    {"q":"問題裡有產品型號「nv-embedqa-1b-v2」，最適合哪種檢索？","a":["向量","混合","HyDE"],"c":1,"why":"型號這種字串需要精確比對，混合檢索的 BM25 能抓到，純向量容易把它當成雜訊。"},
+    {"q":"為什麼開重排序時要先多抓一些段落（12 段）？","a":["讓提示詞更長","給重排序模型更多候選，再挑出真正最相關的 4 段","減少 API 呼叫"],"c":1,"why":"第一階段檢索求快、可能排錯，多抓一些候選，再交給較準的重排序模型精挑。"},
+    {"q":"系統提示要求「資料不足就說沒有」，主要是為了什麼？","a":["縮短回答","降低幻覺","加快速度"],"c":1,"why":"沒有這條規則，模型找不到資料時常會用自己的記憶編一個看似合理的答案。"}
+  ]'></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>同系列：<a href="cag.html">CAG 快取增強生成</a>、<a href="kag.html">KAG 知識增強生成</a>。程式碼：<a href="https://github.com/archi9882/RAG">github.com/archi9882/RAG</a></p></div></footer>
+
+<script src="common.js"></script>
+<script src="rag.js"></script>
+</body>
+</html>

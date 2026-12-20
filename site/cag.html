@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAG 互動教學</title>
+<meta name="claude:search" content="CAG 快取增強生成的互動教學頁。把整份知識庫放進 LLM 上下文，連續提問時看知識前綴的 KV cache 如何命中、首字延遲如何下降，以及語意答案快取何時直接回答。地圖風格配色，附流程、比較、程式指令與小測驗。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;800&family=Noto+Sans+TC:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><div class="wrap"><b>NIM 生成增強教學站</b><a href="index.html">總覽</a><a href="rag.html">RAG</a><a href="cag.html" aria-current="page">CAG</a><a href="kag.html">KAG</a></div></nav>
+
+<header class="band sea"><div class="wrap hero">
+  <div>
+    <span class="tag">快取增強生成</span>
+    <h1>CAG：整本先背好，不用再找</h1>
+    <p class="lede">知識庫不大時，乾脆不檢索。把全部文件一次放進 LLM 的長上下文，做成每次都一字不差的知識前綴，讓推論伺服器把算好的 KV cache 留著重複用。</p>
+    <p>右邊的知識庫是一家虛構公司的員工手冊與 IT 常見問題。連續問幾題，看延遲怎麼變。</p>
+    <p class="note">延遲是示意值：假設手冊約 60,000 tokens、前綴計算速度每秒 12,000 tokens。答案快取的相似度在瀏覽器裡用字的二元組近似計算。</p>
+  </div>
+
+  <div class="sim">
+    <div class="ctrl"><label class="l">上下文視窗（128K tokens）</label>
+      <div class="ctx" id="ctx"><div class="k" id="cK"></div><div class="q" id="cQ"></div></div>
+      <p class="note" id="ctxNote"></p>
+    </div>
+    <div class="ctrl"><label class="l">挑一個問題</label><div class="row chips" id="presets"></div></div>
+    <div class="ctrl"><label class="l" for="q">或自己輸入</label><input type="text" id="q" value="特休要提前幾天申請？"></div>
+    <div class="ctrl row">
+      <button type="button" id="kv" aria-pressed="true">KV cache 重用</button>
+      <button type="button" id="ac" aria-pressed="true">答案快取</button>
+      <button type="button" id="edit">修改知識庫</button>
+      <button type="button" class="go" id="ask">提問</button>
+    </div>
+    <div class="out ans" id="ans">按「提問」開始。第一題要先計算整段知識前綴。</div>
+    <label class="l" style="margin-top:14px">每次提問的首字延遲</label>
+    <div class="lat" id="lat"></div>
+    <div class="row note" style="margin-top:8px"><span style="color:var(--brown)">■ 棕色：重算整段前綴</span><span style="color:#1b7f4c">■ 綠色：KV cache 命中</span><span style="color:var(--mag)">■ 粉紅：答案快取命中</span><button type="button" id="reset" style="margin-left:auto">清空紀錄</button></div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>三層快取，由近到遠</h2>
+    <ol class="steps">
+      <li><div><b>答案快取</b>新問題先用嵌入 NIM 轉成向量，和問過的問題比相似度，超過 0.92 就直接回傳舊答案，連 LLM 都不用叫。</div></li>
+      <li><div><b>KV cache（前綴快取）</b>LLM 讀過的文字會留下 KV cache。知識前綴每次都一樣，本機 NIM 開 <code>NIM_ENABLE_KV_CACHE_REUSE=1</code> 後只需計算新問題。</div></li>
+      <li><div><b>知識前綴檔</b><code>load</code> 時把所有文件包上編號、估算 token 數，存成 <code>cache/knowledge.txt</code>，超過上限就建議改用 RAG。</div></li>
+    </ol>
+  </div>
+  <div>
+    <h2>前綴必須一字不差</h2>
+    <p>KV cache 是照文字順序一路算下來的，只要前面任何一個字不同，後面全部都要重算。所以 <code>cag.py</code> 把系統提示和整份知識放在最前面，對話和問題一律接在後面。</p>
+    <p>時間戳記、使用者名字、隨機排序的文件，這些會變的東西都不能放進前綴。在模擬器按「修改知識庫」，就能看到下一題退回棕色的完整計算，答案快取也一併清空，避免拿舊知識回答。</p>
+    <p>多輪對話（<code>python cag.py chat</code>）也是同樣道理：每一輪都是「同一段前綴 + 越來越長的對話」，前綴那段一直命中。</p>
+  </div>
+</div></section>
+
+<section class="band sea"><div class="wrap cols">
+  <div class="cmp">
+    <h2>和 RAG、KAG 比起來</h2>
+    <div><h3>能處理的知識庫規模</h3>
+      <div class="r">RAG<span><i style="width:95%"></i></span></div>
+      <div class="r me">CAG<span><i style="width:25%"></i></span></div>
+      <div class="r">KAG<span><i style="width:70%"></i></span></div></div>
+    <div><h3>每次提問的速度（快取命中後）</h3>
+      <div class="r">RAG<span><i style="width:65%"></i></span></div>
+      <div class="r me">CAG<span><i style="width:90%"></i></span></div>
+      <div class="r">KAG<span><i style="width:30%"></i></span></div></div>
+    <div><h3>不會漏抓資料</h3>
+      <div class="r">RAG<span><i style="width:45%"></i></span></div>
+      <div class="r me">CAG<span><i style="width:95%"></i></span></div>
+      <div class="r">KAG<span><i style="width:65%"></i></span></div></div>
+    <p class="note">相對比較，依各方法的設計取捨估計，不是實測數據。</p>
+  </div>
+  <div>
+    <h2>什麼時候該用 CAG</h2>
+    <ol class="steps">
+      <li><div><b>適合</b>產品手冊、公司規章、FAQ：幾萬 tokens 以內，而且不常改。</div></li>
+      <li><div><b>代價</b>每次提問都送出整份知識，雲端 API 的 token 用量比 RAG 多很多。</div></li>
+      <li><div><b>雲端的限制</b>build.nvidia.com 不保證重用你的 KV cache，加速要在本機 NIM 才看得到。</div></li>
+      <li><div><b>不適合</b>知識庫比上下文大，或每天都在變，就回到 <a href="rag.html">RAG</a>。</div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>在自己電腦上跑</h2>
+  <p>程式在 <a href="https://github.com/archi9882/RAG/tree/main/cag">archi9882/RAG 的 cag/ 資料夾</a>，和 RAG 用同一把 API key。</p>
+  <pre data-copy><code>cd cag
+pip install -r requirements.txt
+cp .env.example .env          # 填入 NVIDIA_API_KEY
+python cag.py load data/
+python cag.py ask "特休要提前幾天申請？"
+python cag.py ask "VPN 連不上怎麼辦？" --cache
+python cag.py chat
+python cag.py bench "試用期可以遠端嗎？" -n 3</code></pre>
+</div></section>
+
+<section class="band sea"><div class="wrap">
+  <h2>小測驗</h2>
+  <div class="quiz" data-quiz='[
+    {"q":"把今天的日期放在系統提示的最前面，會發生什麼事？","a":["沒有影響","每天第一題之後都能命中","前綴每天都不同，日期一變 KV cache 就全部失效"],"c":2,"why":"KV cache 要前綴逐字相同才能命中；放最前面的日期一變，整段都得重算。會變的東西要放在知識之後。"},
+    {"q":"知識庫有 50 萬 tokens，該用 CAG 嗎？","a":["該用，最快","不該用，塞不進上下文，改用 RAG 或 KAG","只要開答案快取就可以"],"c":1,"why":"CAG 的前提是整份知識放得進上下文；超過就只能檢索。"},
+    {"q":"為什麼修改知識庫後要清空答案快取？","a":["節省硬碟","舊答案是根據舊知識產生的，可能已經錯了","讓 KV cache 更快"],"c":1,"why":"答案快取直接回傳舊答案，知識變了還用它就會給出過時的內容。"}
+  ]'></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>同系列：<a href="rag.html">RAG 檢索增強生成</a>、<a href="kag.html">KAG 知識增強生成</a>。參考：<a href="https://arxiv.org/abs/2412.15605">Don't Do RAG（CAG 論文）</a>、<a href="https://docs.nvidia.com/nim/large-language-models/1.13.0/kv-cache-reuse.html">NIM KV Cache Reuse</a></p></div></footer>
+
+<script src="common.js"></script>
+<script src="cag.js"></script>
+</body>
+</html>
